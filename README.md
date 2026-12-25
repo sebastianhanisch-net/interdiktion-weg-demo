@@ -9,7 +9,7 @@ Nur beim Namen genannt (keine Verlinkung, keine Zahlen von dort): die Stücke 1 
 
 ## Warum dieses Problem
 
-Wer wissen will, wie verwundbar ein Liefernetz ist, fragt: Welche k Straßen müssen ausfallen, damit der kürzeste Weg am längsten wird? Das ist NP-schwer, wenn k mit der Eingabe wächst (aus der Literatur, Zusammenfassung gelesen; vor Veröffentlichung am Original prüfen: Bar-Noy, Khuller, Schieber 1995; Khachiyan u. a. 2008), hat aber eine kompakte MIP-Formulierung durch Dualisierung (Israeli, Wood 2002, Zusammenfassung gelesen), liegt also in NP und nicht höher. **Kernfrage:** Wann ist die Zeilenerzeugung schneller als die Dualisierung, wie stark hängt das Urteil an der Abstimmung (großes M, Startwege) und wie weit ist der Vergleich belastbar?
+Wer wissen will, wie verwundbar ein Liefernetz ist, fragt: Welche k Straßen müssen ausfallen, damit der kürzeste Weg am längsten wird? Ist k Teil der Eingabe, dann ist die Entscheidungsfrage dazu (bringt das Sperren von k Straßen den kürzesten Weg auf mindestens h?) NP-vollständig, selbst wenn jede Straße die Länge 1 hat (Bar-Noy, Khuller, Schieber 1995, Satz 2.3). In NP liegt sie, weil sich eine Sperrmenge raten und mit Dijkstra prüfen lässt; als ein einziges MIP lässt sich das Problem durch Dualisierung schreiben (Israeli, Wood 2002). **Kernfrage:** Wann ist die Zeilenerzeugung schneller als die Dualisierung, wie stark hängt das Urteil an der Abstimmung (großes M, Startwege) und wie weit ist der Vergleich belastbar?
 
 ## Befunde und Korrekturen gegenüber dem Plan
 
@@ -49,7 +49,7 @@ Netz G = (V, E) mit ganzzahligen Fahrzeiten c_e, Quelle s, Senke t, Budget k. De
 
 * **Wahrheit:** Aufzählung aller Sperrmengen mit höchstens k Straßen (vektorisiertes Bellman-Ford über alle Mengen), live bis 110 000 Mengen. Unabhängige Orakel in den Tests: Bellman-Ford je Menge, Wegaufzählung (einfache Wege), Edmonds-Karp, Schnittaufzählung.
 * **Dualisierung:** ein MIP mit Potenzialen π; D als große Konstante in drei Fassungen: Summe aller Kosten, U, und D je Straße (aus den kürzesten Abständen mit Schranken für π). U = Länge des längsten von k + 1 kantendisjunkten billigsten Wegen (Min-Kosten-Fluss als LP).
-* **Zeilenerzeugung:** Master-MIP über die Sperrmenge mit einer Zeile je erzeugtem Weg; Optionen: D (U oder Summe), Startwege (k + 1 kantendisjunkte), Mehrfachschnitte.
+* **Zeilenerzeugung:** Master-MIP über die Sperrmenge mit einer Zeile je erzeugtem Weg, z ≤ L + (D − L) · x(P) mit L = min(Weglänge, D); Optionen: D (U oder Summe), Startwege (k + 1 kantendisjunkte), Mehrfachschnitte. Das Minimum ist nötig: Mit Mehrfachschnitten und D = U können Wege entstehen, die länger als D sind, und ohne das Minimum schneidet ihre Zeile zulässige Sperrungen ab (Gitter 4×4, Zufalls-Seed 133, k = 3, ohne Startwege: 18 statt 19 Minuten bei Status 0; Regressionstest).
 * **Löser:** SciPy `milp` (HiGHS), immer `mip_rel_gap = 0`; „Status 0“ gilt nicht als Beweis: jeder Wert wird mit Dijkstra auf der gelieferten Sperrmenge nachgerechnet, ein zu kleines D (Fehlerfinder) fällt dabei zum Teil auf (Experiment 3). Status 4 wird einmal ohne Presolve wiederholt und gezählt.
 * **Abstimmung vor dem Vergleich (M1):** je Verfahren die schnellste Einstellung auf eigenen Netzen (andere Zufalls-Seeds als die Messung); die Entscheidungskriterien stehen im Kopf von `tools/idw_make_tables.py`, vor dem Lauf festgelegt.
 * **Messung (M2):** Gitter 5×5, Hub-Netz, Zufallsnetz, k = 1 bis 4, je 20 Instanzen, je Lauf der Median aus 3 Wiederholungen; Zeitverhältnis je Instanz = Zeit der Zeilenerzeugung ÷ Zeit der Dualisierung, dann Median [Quartile] über die Instanzen. Fünf Paarungen: **fair** (beide abgestimmt), fair mit der Bestimmung von U in beiden Zeiten, Standard gegen Standard (D = Summe, keine Hilfen), **Strohmann** (Zeilenerzeugung abgestimmt gegen Dualisierung mit losem D), **Gegenlage** (Zeilenerzeugung ohne Hilfen gegen Dualisierung abgestimmt). Urteil je Zelle nur mit mindestens 12 gelösten Paaren: Zeilenerzeugung klar schneller, wenn das obere Quartil unter 1 liegt; Dualisierung klar schneller, wenn das untere über 1 liegt; sonst kein klarer Unterschied.
@@ -123,7 +123,11 @@ Die LP-Schranke von D je Straße ist im Median dieselbe wie die von D = U; die K
 * **Abstimmung:** „abgestimmt“ heißt die schnellste Einstellung auf eigenen Abstimmungsnetzen; auf anderen Netzen kann sie anders ausfallen. Die Gegenlage zeigt, wie stark das Urteil von der Wahl abhängt.
 * **Zufallsnetz:** In der App hängt das Netz nicht von k ab (Wunsch-Zusammenhang 6); in den Messzellen wird es je k mit Wunsch-Zusammenhang k + 1 gezogen. Gleiche Zufalls-Seeds geben dort also nicht dieselben Netze.
 * **Zeilen** der MIPs sind eine Modellgröße, kein Aufwandsmaß.
-* **Literatur** nur als Hinweis (Lesestufen wie in `QUELLEN.md` der Linienplanung): Israeli, Wood 2002 (Suchzusammenfassung, Original nicht gelesen); Wood 1993 (Suchzusammenfassung); Smith, Song 2020 (Kurzfassung); Bar-Noy, Khuller, Schieber 1995 (Abstract); Khachiyan u. a. 2008 (Zusammenfassung). Aus der Literatur, Zusammenfassung gelesen; vor Veröffentlichung am Original prüfen. Die Demo behauptet keine Neuheit.
+* **Literatur** (gelesen sind die genannten Stellen; die Demo behauptet keine Neuheit):
+  * Israeli, Wood, *Shortest-Path Network Interdiction*, Networks 40 (2002), 97–111: das MIP der Dualisierung (dort mit einer Verzögerung je Bogen; große Werte bilden das Entfernen nach) und die Benders-Zerlegung mit einer Zeile je Weg. Die Zeilenerzeugung hier ist eine vereinfachte Fassung in Anlehnung daran (Koeffizient D − L statt der Verzögerung, ohne deren „supervalid inequalities“).
+  * Bar-Noy, Khuller, Schieber, *The Complexity of Finding Most Vital Arcs and Nodes*, Bericht CS-TR-3539 der University of Maryland (1995), Satz 2.3: NP-Vollständigkeit auch bei Länge 1.
+  * Khachiyan u. a., *On Short Paths Interdiction Problems*, DIMACS-Bericht 2007-02, Satz 2: den größtmöglichen Abstand nach k Sperrungen mit einem Faktor unter 2 anzunähern ist NP-schwer.
+  * Wood, *Deterministic Network Interdiction*, Mathematical and Computer Modelling 17 (1993), 1–18 (S. 1, 4, 5 und 7): Fluss-Interdiktion ist NP-vollständig, auch wenn jeder Bogen eine Einheit Budget kostet. Das „Wood-MIP“ der Demo ist dessen Modell 4D für diesen Fall in knapper Schreibweise.
 
 ## Verifikation
 
@@ -133,7 +137,7 @@ Die LP-Schranke von D je Straße ist im Median dieselbe wie die von D = U; die K
 - **Zahlen:** `tests/test_claims.py` rechnet jede Zahl dieses README nach; `tests/test_tables.py` prüft Aufbau, Zählungen und Stichproben der eingefrorenen Tabellen (`python tools/idw_make_tables.py --check` rechnet alle deterministischen Teile nach).
 - **Oberfläche:** AppTest (jeder Button, jeder Regler an den Grenzen, Eckfall-Matrix, Permalink, Reihenfolge der Abschnitte), Layout (Schnellstart oben in der Seitenleiste, fester Kopf, aktives Preset hervorgehoben), Footer, Laufzeit-Importe, Eigenständigkeit (`tests/test_copies.py`, Hash der kopierten Module).
 
-**Tests:** 279 Tests (`pytest tests/`).
+**Tests:** 280 Tests (`pytest tests/`).
 
 ## Dateistruktur
 

@@ -241,3 +241,13 @@ def test_flussnetze_sind_gueltig_ohne_parallelboegen_und_mit_quelle_und_senke():
 def test_zufallsstrom_ist_splitmix64_und_nicht_pythons_random():
     r = SplitMix64(1)
     assert [r.next_u64() for _ in range(3)] == [0x910A2DEC89025CC1, 0xBEEB8DA1658EEC67, 0xF893A2EEFB32555E]
+
+
+def test_zeile_eines_weges_laenger_als_d_schneidet_das_optimum_nicht_ab():
+    """Mehrfachschnitte erzeugen Wege mit L > D = U. Ohne min(L, D) ist der Koeffizient D - L negativ und die Zeile zu streng: hier 18 statt 19 bei Status 0."""
+    net = Z.grid_net(4, 133)
+    U, _, _ = A.prepare(net, 3)
+    best = brute_opt(net, 3)[0]
+    assert (U, best) == (19, 19)
+    r = A.row_generation(net, 3, U, (), True)
+    assert r["status"] == 0 and r["value"] == best

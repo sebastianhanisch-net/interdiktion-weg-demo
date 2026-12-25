@@ -255,12 +255,14 @@ def compact_model(net, k, mode, U, dG=None, Dover=None, time_limit=TIME_LIMIT, i
 # ---------------------------------------------------------------- Zeilenerzeugung: Master + Dijkstra
 
 def master_solve(E, k, cuts, D, time_limit):
-    """Master der Zeilenerzeugung: max z, z <= L(P) + (D - L(P)) x(P) für jeden erzeugten Weg P (Länge L), Summe x <= k, 0 <= z <= D, x binär.
+    """Master der Zeilenerzeugung: max z, z <= L + (D - L) x(P) mit L = min(L(P), D) für jeden erzeugten Weg P, Summe x <= k, 0 <= z <= D, x binär.
+    Ohne das min wäre der Koeffizient bei L(P) > D (möglich bei Mehrfachschnitten und D = U) negativ und die Zeile schnitte zulässige Sperrungen ab.
     Rückgabe (res, z, X)."""
     nv = 1 + E
     rows = [np.r_[0, np.ones(E)]]
     hi = [k]
     for (P, L) in cuts:
+        L = min(L, D)
         r = np.zeros(nv)
         r[0] = 1
         for e in P:

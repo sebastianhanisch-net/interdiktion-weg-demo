@@ -85,7 +85,7 @@ st.markdown(
 Eine Störung sperrt **höchstens k Straßen** eines Liefernetzes; das Fahrzeug nimmt danach den **kürzesten Weg** von der Quelle s zur Senke t. Der **Führer** (hier die Störung)
 wählt die Sperrung so, dass dieser Weg **so lang wie möglich** wird, der **Folger** (das Fahrzeug) fährt kürzest. Beide Verfahren der Demo lösen das **exakt**: die **Dualisierung**
 (ein einziges gemischt-ganzzahliges Programm) und die **Zeilenerzeugung** (Row Generation: ein Master wählt die Sperrung, Dijkstra liefert den Weg, der als neue Nebenbedingung zurückkommt).
-Die Demo prüft beide gegen die Aufzählung aller Sperrmengen und misst, wann welches schneller ist.
+Die Demo prüft beide gegen die Aufzählung aller Sperrmengen, wo diese klein genug ist, und misst, wann welches schneller ist.
 
 Alle Netze und Fahrzeiten sind **erfundene Daten**; das **Anwendungsbeispiel** (Lieferverkehr unter Straßensperrungen) dient nur der Anschauung und ist **keine Beratung**.
 Weiter unten: **🔬 Experimente** mit Verdikt, **🚧 Wo die Annahmen enden** und **📐 Mathematische Formulierung**.
@@ -96,7 +96,7 @@ Weiter unten: **🔬 Experimente** mit Verdikt, **🚧 Wo die Annahmen enden** u
 with st.expander("💬 In einfachen Worten"):
     st.markdown(
         """
-Eine Störung sperrt einige Straßen eines Liefernetzes, danach fährt das Fahrzeug den kürzesten Weg, der noch übrig ist. Gesucht ist die Sperrung, nach der dieser Weg am längsten wird. Die Demo rechnet das auf zwei Arten exakt aus. Die **Dualisierung** schreibt alles in ein einziges Rechenprogramm; dafür braucht sie eine große Konstante, die gesperrte Straßen unwirksam macht, und deren Wahl bestimmt die Rechenzeit mit. Die **Zeilenerzeugung** beginnt mit einem kleinen Programm und legt Zeilen nach: Ein Routenplaner nennt die kürzeste Umleitung, und diese Strecke kommt als neue Zeile hinzu. Beide Antworten werden gegen das Durchprobieren aller Sperrungen geprüft. Welches Verfahren schneller ist, hängt vom Netz und von der Einstellung ab; einen klaren Sieger gibt es nicht.
+Eine Störung sperrt einige Straßen eines Liefernetzes, danach fährt das Fahrzeug den kürzesten Weg, der noch übrig ist. Gesucht ist die Sperrung, nach der dieser Weg am längsten wird. Die Demo rechnet das auf zwei Arten exakt aus. Die **Dualisierung** schreibt alles in ein einziges Rechenprogramm; dafür braucht sie eine große Konstante, die gesperrte Straßen unwirksam macht, und deren Wahl bestimmt die Rechenzeit mit. Die **Zeilenerzeugung** beginnt mit einem kleinen Programm und legt Zeilen nach: Ein Routenplaner nennt die kürzeste Umleitung, und diese Strecke kommt als neue Zeile hinzu. Jede Antwort rechnet der Routenplaner nach; wo es nicht zu viele Sperrmengen sind, wird sie auch gegen das Durchprobieren aller Sperrungen geprüft. Welches Verfahren schneller ist, hängt vom Netz und von der Einstellung ab; einen klaren Sieger gibt es nicht.
 
 [Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/interdiktion-weg-erklaert.html)
         """
@@ -368,7 +368,7 @@ with st.expander("⚠️ Annahmen, Grenzen und bekannte Probleme"):
 * **„Abgestimmt“** heißt: auf eigenen Abstimmungsnetzen die schnellste von drei (Dualisierung) bzw. acht (Zeilenerzeugung) Einstellungen; die Abstimmung kann auf anderen Netzen anders ausfallen. Die Paarungen „Standard“, „Strohmann“ und „Gegenlage“ zeigen, wie stark das Urteil von der Wahl abhängt.
 * **Zufallsnetz:** In der App hängt das Netz nicht von k ab; in den Messzellen wird es je k so gezogen, dass der Zusammenhang mindestens k + 1 ist. Gleiche Seeds geben also nicht dieselben Netze.
 * **Zeilen** der MIPs sind eine Modellgröße, kein Aufwandsmaß; verglichen werden Zeiten, B&B-Knoten und Master-Läufe je für sich.
-* **Literatur** (aus der Literatur, Zusammenfassung gelesen; vor Veröffentlichung am Original prüfen): Israeli und Wood 2002 zur Dualisierung und Zerlegung bei Weg-Interdiktion; Smith und Song 2020 als Überblick; Bar-Noy, Khuller und Schieber 1995 und Khachiyan u. a. 2008 zur NP-Schwere bei $k$ als Teil der Eingabe; Wood 1993 zur Fluss-Interdiktion.
+* **Literatur** (gelesene Stellen, Einzelheiten in der README): Israeli und Wood 2002 zur Dualisierung und zur Benders-Zerlegung bei Weg-Interdiktion (die Zeilenerzeugung hier ist eine vereinfachte Fassung davon); Bar-Noy, Khuller und Schieber 1995 (NP-vollständig, wenn $k$ Teil der Eingabe ist, selbst bei Länge 1 je Straße); Khachiyan u. a., DIMACS-Bericht 2007-02 (den größtmöglichen Abstand mit einem Faktor unter 2 anzunähern ist NP-schwer); Wood 1993 zur Fluss-Interdiktion.
         """
     )
 
@@ -412,11 +412,12 @@ with st.expander("📐 Mathematische Formulierung"):
     st.markdown(r"$$\max\ \pi_t$$")
     st.markdown(r"$$\pi_v - \pi_u \le c_e + D_e\, x_e \qquad \text{für jede Straße } e = \{u,v\} \text{ in beiden Richtungen}$$")
     st.markdown(r"$$\pi_s = 0, \qquad \sum_{e} x_e \le k, \qquad x \in \{0,1\}^E$$")
-    st.markdown(r"$D_e$ muss so groß sein, dass eine gesperrte Straße nie bindet: $D_e \ge U - c_e - \mathrm{dist}_s(u)$ genügt (D je Straße); das lose $D = \sum_e c_e$ ist gültig, aber schwach.")
+    st.markdown(r"$D_e$ muss so groß sein, dass eine gesperrte Straße nie bindet. Die Fassung „D je Straße“ setzt je Fahrtrichtung $u \to v$ den Wert $D_e = \max\{0,\ U - \min(\mathrm{dist}_s(u), U) - c_e\}$ und beschränkt die Potenziale auf $\min(\mathrm{dist}_s(u), U) \le \pi_u \le U$; dann ist $\pi_v - \pi_u \le c_e + D_e$ für gesperrte Straßen immer erfüllt. Das lose $D = \sum_e c_e$ ist gültig, aber schwach.")
     st.markdown(r"**Schranke $U$.** Es gibt $k+1$ kantendisjunkte $s$-$t$-Wege (Min-Kosten-Fluss). Jede Sperrung von höchstens $k$ Straßen lässt einen von ihnen unversehrt, also gilt")
     st.markdown(r"$$\text{Optimum} \le U := \max\{\,L(P_1), \dots, L(P_{k+1})\,\}.$$")
     st.markdown(r"**Zeilenerzeugung.** Der Master kennt eine Menge $\mathcal{P}'$ von Wegen und maximiert die kleinste Länge unter ihnen:")
-    st.markdown(r"$$\max\ z \qquad z \le L(P) + (D - L(P))\sum_{e \in P} x_e \quad \forall P \in \mathcal{P}', \qquad 0 \le z \le D, \quad \sum_e x_e \le k$$")
+    st.markdown(r"$$\max\ z \qquad z \le \bar L(P) + (D - \bar L(P))\sum_{e \in P} x_e \quad \forall P \in \mathcal{P}', \qquad 0 \le z \le D, \quad \sum_e x_e \le k$$")
+    st.markdown(r"mit $\bar L(P) = \min\{L(P), D\}$. Das Minimum ist nötig: Mit Mehrfachschnitten kann ein Weg länger als $D = U$ sein, und ohne das Minimum schnitte seine Zeile zulässige Sperrungen ab.")
     st.markdown(r"Ist die Länge des kürzesten Weges nach der Sperrung des Masters kleiner als sein $z$, kommt dieser Weg als neue Zeile dazu, sonst ist die Sperrung optimal. Mit „Mehrfachschnitten“ kommen zusätzlich die kürzesten Wege nach der Sperrung jeder weiteren Straße des gefundenen Weges dazu.")
     st.markdown(r"**Max-Fluss (Experiment 5).** Mit Kapazitäten $u_e$ und der Schnittmenge $\mathcal{C}$ gilt für den besten Angriff mit $k$ Bögen")
     st.markdown(r"$$\min_{X,\ |X| \le k}\ \mathrm{maxflow}(G - X) \;=\; \min_{C \in \mathcal{C}} \Big( u(C) - \text{Summe der } k \text{ größten } u_e,\ e \in C \Big).$$")
